@@ -25,7 +25,7 @@ EMAIL_FROM_FILTERS = [
 EMAIL_POLL_INTERVAL = 300  # 5 minutes
 
 # Claude AI
-ANTHROPIC_API_KEY = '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'
+ANTHROPIC_API_KEY = 'sk-ant-api03-YOUR_KEY_HERE'
 
 # Agent information
 TODD_AGENT_NAME = 'Todd Yovino'
