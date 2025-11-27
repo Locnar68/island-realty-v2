@@ -1,0 +1,458 @@
+"""
+Island Advantage Realty - Email Poller v2
+Monitors Gmail for MLS listing updates and updates database automatically
+NOW EXTRACTS NOTES/REMARKS FROM EMAILS!
+"""
+
+import os
+import sys
+import time
+import json
+import sqlite3
+import base64
+from datetime import datetime
+from pathlib import Path
+
+# Google Gmail API
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
+
+# Claude AI
+import anthropic
+
+# Configuration
+try:
+    import config
+except ImportError:
+    print("❌ Error: config.py not found!")
+    print("Please copy config_template.py to config.py and fill in your API keys")
+    sys.exit(1)
+
+# Database
+DB_PATH = config.DATABASE_PATH
+SCOPES = config.GMAIL_SCOPES
+
+def get_gmail_service():
+    """Authenticate and return Gmail API service"""
+    creds = None
+    
+    # Check for existing token
+    if os.path.exists(config.GMAIL_TOKEN_FILE):
+        creds = Credentials.from_authorized_user_file(config.GMAIL_TOKEN_FILE, SCOPES)
+    
+    # If no valid credentials, let user log in
+    if not creds or not creds.valid:
+        if creds and creds.expired and creds.refresh_token:
+            print("🔄 Refreshing Gmail credentials...")
+            creds.refresh(Request())
+        else:
+            print("\n🔐 Gmail Authentication Required")
+            print("=" * 70)
+            print("A browser window will open for you to authorize Gmail access.")
+            print("This only needs to be done once.")
+            print("=" * 70)
+            
+            if not os.path.exists(config.GMAIL_CREDENTIALS_FILE):
+                print(f"\n❌ Error: {config.GMAIL_CREDENTIALS_FILE} not found!")
+                print("\nTo get Gmail credentials:")
+                print("1. Go to https://console.cloud.google.com/")
+                print("2. Create a new project (or select existing)")
+                print("3. Enable Gmail API")
+                print("4. Create OAuth 2.0 credentials (Desktop app)")
+                print("5. Download credentials.json")
+                print(f"6. Save as: {config.GMAIL_CREDENTIALS_FILE}")
+                sys.exit(1)
+            
+            flow = InstalledAppFlow.from_client_secrets_file(
+                config.GMAIL_CREDENTIALS_FILE, SCOPES)
+            creds = flow.run_local_server(port=0)
+        
+        # Save credentials for next run
+        with open(config.GMAIL_TOKEN_FILE, 'w') as token:
+            token.write(creds.to_json())
+    
+    return build('gmail', 'v1', credentials=creds)
+
+
+def get_claude_client():
+    """Initialize Claude AI client"""
+    if not config.ANTHROPIC_API_KEY or config.ANTHROPIC_API_KEY == 'your-api-key-here':
+        print("❌ Error: Claude API key not configured!")
+        print("\nTo get Claude API key:")
+        print("1. Go to https://console.anthropic.com/")
+        print("2. Create an account (or sign in)")
+        print("3. Go to API Keys")
+        print("4. Create a new API key")
+        print("5. Add to config.py: ANTHROPIC_API_KEY = 'your-key-here'")
+        sys.exit(1)
+    
+    return anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
+
+
+def get_email_body(message):
+    """Extract email body from Gmail message"""
+    try:
+        if 'parts' in message['payload']:
+            parts = message['payload']['parts']
+            for part in parts:
+                if part['mimeType'] == 'text/plain':
+                    data = part['body'].get('data', '')
+                    if data:
+                        return base64.urlsafe_b64decode(data).decode('utf-8')
+                elif part['mimeType'] == 'text/html':
+                    data = part['body'].get('data', '')
+                    if data:
+                        return base64.urlsafe_b64decode(data).decode('utf-8')
+        else:
+            data = message['payload']['body'].get('data', '')
+            if data:
+                return base64.urlsafe_b64decode(data).decode('utf-8')
+    except Exception as e:
+        print(f"⚠️  Error extracting email body: {e}")
+    
+    return ""
+
+
+def get_header(message, header_name):
+    """Get specific header from email"""
+    headers = message['payload'].get('headers', [])
+    for header in headers:
+        if header['name'].lower() == header_name.lower():
+            return header['value']
+    return ""
+
+
+def extract_property_data(claude_client, email_subject, email_body):
+    """Use Claude AI to extract property data from email INCLUDING NOTES"""
+    
+    prompt = f"""You are analyzing a real estate MLS email notification. Extract property information from this email.
+
+SUBJECT: {email_subject}
+
+BODY:
+{email_body}
+
+Extract the following information if available:
+- MLS Number (ListingId)
+- Property Address (full street address)
+- City
+- Status (Active, Pending, Sold, Closed, Price Change, Withdrawn, etc.)
+- List Price (current price)
+- Old Price (if price change)
+- Property Type (Residential, Commercial, etc.)
+- Bedrooms
+- Bathrooms
+- Square Feet
+- Public Remarks/Notes: Extract ANY descriptive text, notes, or remarks about the property from the email body. This could include property descriptions, showing instructions, special notes, updates, or any relevant information an agent should know. Be thorough - capture all useful details.
+
+Return ONLY a valid JSON object with these fields. Use null for missing fields.
+If this email is not about a property listing update, return {{"is_listing_email": false}}
+
+Example response:
+{{
+    "is_listing_email": true,
+    "mls_number": "891105",
+    "address": "90 E End Avenue",
+    "city": "New York",
+    "status": "Active",
+    "list_price": 2785000,
+    "old_price": null,
+    "property_type": "Residential",
+    "bedrooms": 3,
+    "bathrooms": 3,
+    "square_feet": 2172,
+    "public_remarks": "Beautiful corner unit with stunning city views. Recently renovated kitchen with stainless appliances. Showing by appointment only. Call listing agent for access."
+}}
+
+IMPORTANT: 
+- Extract as much detail as possible for public_remarks - this is critical information for agents
+- Include showing instructions, special notes, property highlights, or any updates
+- Respond with ONLY valid JSON. No markdown, no explanations, just the JSON object."""
+
+    try:
+        response = claude_client.messages.create(
+            model=config.CLAUDE_MODEL,
+            max_tokens=1500,  # Increased for longer notes
+            messages=[{"role": "user", "content": prompt}]
+        )
+        
+        # Extract text from response
+        response_text = response.content[0].text.strip()
+        
+        # Remove markdown code blocks if present
+        if response_text.startswith('```'):
+            response_text = response_text.split('```')[1]
+            if response_text.startswith('json'):
+                response_text = response_text[4:]
+            response_text = response_text.strip()
+        
+        # Parse JSON
+        data = json.loads(response_text)
+        return data
+        
+    except json.JSONDecodeError as e:
+        print(f"⚠️  Failed to parse Claude response as JSON: {e}")
+        print(f"Response was: {response_text[:200]}")
+        return {"is_listing_email": False, "error": "Invalid JSON"}
+    except Exception as e:
+        print(f"⚠️  Error calling Claude API: {e}")
+        return {"is_listing_email": False, "error": str(e)}
+
+
+def update_property_in_db(data, email_id, email_subject):
+    """Update property in database based on extracted data - NOW WITH NOTES"""
+    
+    if not data.get('is_listing_email', False):
+        return False
+    
+    if not data.get('mls_number'):
+        print(f"⚠️  No MLS number found in email")
+        return False
+    
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    
+    try:
+        mls_number = data['mls_number']
+        
+        # Check if property exists
+        cursor.execute('SELECT status, list_price FROM properties WHERE mls_number = ?', (mls_number,))
+        existing = cursor.fetchone()
+        
+        if existing:
+            # Update existing property
+            updates = []
+            values = []
+            
+            if data.get('status'):
+                old_status = existing[0]
+                if old_status != data['status']:
+                    # Log status change
+                    cursor.execute('''
+                        INSERT INTO status_history (
+                            mls_number, old_status, new_status, source, changed_at
+                        ) VALUES (?, ?, ?, ?, ?)
+                    ''', (mls_number, old_status, data['status'], 'email', datetime.now()))
+                
+                updates.append('status = ?')
+                values.append(data['status'])
+            
+            if data.get('list_price'):
+                old_price = existing[1]
+                if old_price and old_price != data['list_price']:
+                    # Log price change
+                    cursor.execute('''
+                        INSERT INTO status_history (
+                            mls_number, old_price, new_price, 
+                            price_change, change_type, source, changed_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ''', (
+                        mls_number, old_price, data['list_price'],
+                        data['list_price'] - old_price,
+                        'Price Change', 'email', datetime.now()
+                    ))
+                
+                updates.append('list_price = ?')
+                values.append(data['list_price'])
+            
+            # Update public_remarks if provided
+            if data.get('public_remarks'):
+                updates.append('public_remarks = ?')
+                values.append(data['public_remarks'])
+                print(f"   📝 Added notes: {data['public_remarks'][:50]}...")
+            
+            if updates:
+                updates.append('updated_at = ?')
+                values.append(datetime.now())
+                values.append(mls_number)
+                
+                sql = f"UPDATE properties SET {', '.join(updates)} WHERE mls_number = ?"
+                cursor.execute(sql, values)
+                print(f"✅ Updated property {mls_number}")
+        else:
+            # New property - create basic record WITH NOTES
+            cursor.execute('''
+                INSERT INTO properties (
+                    mls_number, address, city, status, list_price,
+                    property_type, bedrooms, bathrooms, square_feet,
+                    public_remarks, mls_link, 
+                    listing_agent_name, listing_agent_id,
+                    data_source, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                mls_number,
+                data.get('address'),
+                data.get('city'),
+                data.get('status'),
+                data.get('list_price'),
+                data.get('property_type'),
+                data.get('bedrooms'),
+                data.get('bathrooms'),
+                data.get('square_feet'),
+                data.get('public_remarks'),  # NEW: Store notes
+                f"https://portal.onehome.com/property/{mls_number}",
+                config.TODD_AGENT_NAME,
+                config.TODD_AGENT_ID,
+                'email',
+                datetime.now(),
+                datetime.now()
+            ))
+            
+            # Log initial status
+            cursor.execute('''
+                INSERT INTO status_history (
+                    mls_number, new_status, source, changed_at
+                ) VALUES (?, ?, ?, ?)
+            ''', (mls_number, data.get('status'), 'email', datetime.now()))
+            
+            if data.get('public_remarks'):
+                print(f"   📝 Added notes: {data['public_remarks'][:50]}...")
+            
+            print(f"✅ Added new property {mls_number}")
+        
+        # Mark email as processed
+        cursor.execute('''
+            INSERT INTO processed_emails (
+                email_id, subject, received_date, 
+                mls_numbers_found, claude_response
+            ) VALUES (?, ?, ?, ?, ?)
+        ''', (
+            email_id, email_subject, datetime.now(),
+            json.dumps([mls_number]),
+            json.dumps(data)
+        ))
+        
+        conn.commit()
+        return True
+        
+    except Exception as e:
+        print(f"❌ Database error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def process_email(gmail_service, claude_client, message_id):
+    """Process a single email"""
+    
+    # Check if already processed
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('SELECT id FROM processed_emails WHERE email_id = ?', (message_id,))
+    if cursor.fetchone():
+        conn.close()
+        return  # Already processed
+    conn.close()
+    
+    # Get email details
+    try:
+        message = gmail_service.users().messages().get(
+            userId='me', id=message_id, format='full'
+        ).execute()
+    except Exception as e:
+        print(f"⚠️  Error fetching email {message_id}: {e}")
+        return
+    
+    # Extract email content
+    subject = get_header(message, 'Subject')
+    from_addr = get_header(message, 'From')
+    body = get_email_body(message)
+    
+    print(f"\n📧 Processing email:")
+    print(f"   From: {from_addr}")
+    print(f"   Subject: {subject[:60]}...")
+    
+    # Extract property data using Claude (INCLUDING NOTES!)
+    data = extract_property_data(claude_client, subject, body)
+    
+    # Update database
+    if update_property_in_db(data, message_id, subject):
+        print(f"   ✅ Database updated")
+    else:
+        print(f"   ⏭️  Not a listing update email")
+
+
+def poll_gmail():
+    """Main polling loop"""
+    print("\n" + "=" * 70)
+    print("🏠 ISLAND ADVANTAGE REALTY - EMAIL MONITOR v2")
+    print("=" * 70)
+    print(f"Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"Polling interval: {config.EMAIL_POLL_INTERVAL} seconds")
+    print(f"Database: {DB_PATH}")
+    print(f"NEW: Now extracting notes/remarks from emails! 📝")
+    print("=" * 70)
+    
+    # Initialize services
+    print("\n🔐 Authenticating with Gmail...")
+    gmail_service = get_gmail_service()
+    print("✅ Gmail connected")
+    
+    print("\n🤖 Initializing Claude AI...")
+    claude_client = get_claude_client()
+    print("✅ Claude AI ready")
+    
+    print("\n🔄 Starting email monitoring...")
+    print("Press Ctrl+C to stop\n")
+    
+    # Build search query
+    from_filters = ' OR '.join([f'from:{addr}' for addr in config.EMAIL_FROM_FILTERS])
+    query = f'({from_filters})'
+    
+    iteration = 0
+    
+    try:
+        while True:
+            iteration += 1
+            timestamp = datetime.now().strftime('%H:%M:%S')
+            
+            print(f"[{timestamp}] 🔍 Checking Gmail... (iteration #{iteration})")
+            
+            try:
+                # Search for unread emails from MLS
+                results = gmail_service.users().messages().list(
+                    userId='me',
+                    q=f'{query} is:unread',
+                    maxResults=10
+                ).execute()
+                
+                messages = results.get('messages', [])
+                
+                if messages:
+                    print(f"   📬 Found {len(messages)} unread email(s)")
+                    
+                    for message in messages:
+                        process_email(gmail_service, claude_client, message['id'])
+                        
+                        # Mark as read
+                        gmail_service.users().messages().modify(
+                            userId='me',
+                            id=message['id'],
+                            body={'removeLabelIds': ['UNREAD']}
+                        ).execute()
+                else:
+                    print(f"   ✅ No new emails")
+                
+            except Exception as e:
+                print(f"   ❌ Error during polling: {e}")
+            
+            # Wait before next poll
+            print(f"   ⏳ Waiting {config.EMAIL_POLL_INTERVAL} seconds...")
+            time.sleep(config.EMAIL_POLL_INTERVAL)
+            
+    except KeyboardInterrupt:
+        print("\n\n⚠️  Stopping email monitor...")
+        print("Goodbye! 👋\n")
+
+
+if __name__ == '__main__':
+    try:
+        poll_gmail()
+    except Exception as e:
+        print(f"\n❌ Fatal error: {e}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)

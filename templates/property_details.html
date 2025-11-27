@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+
+{% block title %}{{ property.address }} - Island Advantage Realty{% endblock %}
+
+{% block extra_css %}
+<style>
+    .back-button {
+        display: inline-block;
+        color: #1a3a52;
+        text-decoration: none;
+        margin-bottom: 1.5rem;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+    
+    .back-button:hover {
+        color: #c8102e;
+    }
+    
+    .property-header {
+        background: white;
+        padding: 2.5rem;
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+    
+    .property-header h1 {
+        font-size: 2rem;
+        font-weight: 600;
+        color: #1a3a52;
+        margin: 1rem 0 0.5rem;
+    }
+    
+    .property-header p {
+        color: #666;
+        font-size: 1.125rem;
+    }
+    
+    .price-display {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #c8102e;
+        margin: 1.5rem 0;
+    }
+    
+    .sold-price {
+        color: #666;
+        font-size: 1.25rem;
+        margin-left: 1rem;
+    }
+    
+    .property-main {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 2rem;
+    }
+    
+    .property-info, .property-sidebar, .history-section, .notes-section {
+        background: white;
+        padding: 2rem;
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+    
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #1a3a52;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+    
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+    
+    .info-item {
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .info-label {
+        color: #666;
+        font-size: 0.875rem;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+    
+    .info-value {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: #1a3a52;
+    }
+    
+    .notes-content {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 4px;
+        border-left: 4px solid #1a3a52;
+        line-height: 1.8;
+        color: #333;
+    }
+    
+    .history-timeline {
+        margin-top: 1.5rem;
+    }
+    
+    .history-item {
+        border-left: 3px solid #1a3a52;
+        padding-left: 1.5rem;
+        margin-bottom: 1.5rem;
+        position: relative;
+    }
+    
+    .history-item::before {
+        content: '';
+        position: absolute;
+        left: -7px;
+        top: 0;
+        width: 11px;
+        height: 11px;
+        background: #1a3a52;
+        border-radius: 50%;
+    }
+    
+    .history-date {
+        color: #666;
+        font-size: 0.875rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .history-change {
+        font-weight: 600;
+        color: #1a3a52;
+        margin-bottom: 0.25rem;
+    }
+    
+    .history-source {
+        color: #999;
+        font-size: 0.875rem;
+    }
+    
+    .price-change {
+        color: #28a745;
+    }
+    
+    .price-change.negative {
+        color: #dc3545;
+    }
+    
+    .sidebar-item {
+        margin-bottom: 1.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .property-main {
+            grid-template-columns: 1fr;
+        }
+        
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="/" class="back-button">← Back to Properties</a>
+
+    <div class="property-header">
+        <span class="property-status status-{{ property.status.lower() }}">{{ property.status }}</span>
+        <h1>{{ property.address or 'Address Not Available' }}</h1>
+        <p>{{ property.city }}{{ ', ' + property.state if property.state }}{{ ' ' + property.zip if property.zip }}</p>
+        <div class="price-display">
+            {% if property.list_price %}
+                ${{ "{:,.0f}".format(property.list_price) }}
+            {% else %}
+                Price Not Listed
+            {% endif %}
+            {% if property.sold_price and property.status == 'Closed' %}
+                <span class="sold-price">Sold: ${{ "{:,.0f}".format(property.sold_price) }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="property-main">
+        <div>
+            {% if property.public_remarks %}
+            <div class="notes-section">
+                <h2 class="section-title">📝 Property Notes</h2>
+                <div class="notes-content">
+                    {{ property.public_remarks }}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="property-info">
+                <h2 class="section-title">Property Details</h2>
+                
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">MLS Number</div>
+                        <div class="info-value">{{ property.mls_number }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Property Type</div>
+                        <div class="info-value">{{ property.property_type or 'N/A' }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Bedrooms</div>
+                        <div class="info-value">{{ property.bedrooms or 'N/A' }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Bathrooms</div>
+                        <div class="info-value">{{ property.bathrooms or 'N/A' }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Square Feet</div>
+                        <div class="info-value">
+                            {% if property.square_feet %}
+                                {{ "{:,}".format(property.square_feet) }} sqft
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Lot Size</div>
+                        <div class="info-value">{{ property.lot_size or 'N/A' }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Year Built</div>
+                        <div class="info-value">{{ property.year_built or 'N/A' }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Days on Market</div>
+                        <div class="info-value">{{ property.days_on_market or 'N/A' }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            {% if history %}
+            <div class="history-section">
+                <h2 class="section-title">Status & Price History</h2>
+                <div class="history-timeline">
+                    {% for item in history %}
+                    <div class="history-item">
+                        <div class="history-date">
+                            {{ item.changed_at[:19] if item.changed_at else 'Date unknown' }}
+                        </div>
+                        
+                        {% if item.new_status and item.old_status %}
+                            <div class="history-change">
+                                Status: {{ item.old_status }} → {{ item.new_status }}
+                            </div>
+                        {% elif item.new_status %}
+                            <div class="history-change">
+                                Status: {{ item.new_status }}
+                            </div>
+                        {% endif %}
+                        
+                        {% if item.price_change %}
+                            <div class="history-change {% if item.price_change < 0 %}price-change negative{% else %}price-change{% endif %}">
+                                Price Change: {{ "${:+,.0f}".format(item.price_change) }}
+                                {% if item.new_price %}
+                                    → ${{ "{:,.0f}".format(item.new_price) }}
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        
+                        <div class="history-source">
+                            Source: {{ item.source or 'Unknown' }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="property-sidebar">
+            <h3 class="section-title">Listing Information</h3>
+            
+            <div class="sidebar-item">
+                <div class="info-label">Listing Agent</div>
+                <div class="info-value">{{ property.listing_agent_name or 'Todd Yovino' }}</div>
+            </div>
+            
+            {% if property.listing_date %}
+            <div class="sidebar-item">
+                <div class="info-label">Listing Date</div>
+                <div class="info-value">{{ property.listing_date[:10] }}</div>
+            </div>
+            {% endif %}
+            
+            {% if property.close_date %}
+            <div class="sidebar-item">
+                <div class="info-label">Close Date</div>
+                <div class="info-value">{{ property.close_date[:10] }}</div>
+            </div>
+            {% endif %}
+            
+            <div class="sidebar-item">
+                <div class="info-label">Last Updated</div>
+                <div class="info-value">{{ property.updated_at[:19] if property.updated_at else 'N/A' }}</div>
+            </div>
+            
+            {% if property.mls_link %}
+            <a href="{{ property.mls_link }}" target="_blank" class="btn" style="display: block; text-align: center; text-decoration: none; margin-top: 2rem; width: 100%;">
+                View on MLS Portal
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

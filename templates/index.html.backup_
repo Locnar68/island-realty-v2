@@ -1,0 +1,592 @@
+{% extends "base.html" %}
+
+{% block title %}Properties - Island Advantage Realty{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Compact Stats Bar */
+    .stats-compact {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        margin-bottom: 1.5rem;
+    }
+
+    .stat-mini {
+        background: white;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+    }
+
+    .stat-mini .stat-label {
+        color: #666;
+        font-weight: 500;
+    }
+
+    .stat-mini .stat-value {
+        font-weight: 700;
+        color: #1a3a52;
+    }
+
+    .stat-mini.active .stat-value { color: #28a745; }
+    .stat-mini.pending .stat-value { color: #ffc107; }
+    .stat-mini.closed .stat-value { color: #6c757d; }
+    .stat-mini.total .stat-value { color: #c8102e; }
+
+    /* Search Box */
+    .search-box {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 1rem;
+    }
+
+    .search-row {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
+        gap: 1rem;
+        align-items: end;
+    }
+
+    input, select {
+        padding: 0.75rem;
+        border: 2px solid #ddd;
+        border-radius: 4px;
+        font-size: 0.95rem;
+    }
+
+    input:focus, select:focus {
+        outline: none;
+        border-color: #1a3a52;
+    }
+
+    /* Results Info */
+    .results-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: white;
+        padding: 1rem 1.5rem;
+        border-radius: 4px;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .results-count {
+        color: #666;
+        font-size: 0.95rem;
+    }
+
+    .last-sync {
+        color: #28a745;
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    /* Property Grid */
+    .property-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+    }
+
+    .property-card {
+        background: white;
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+    }
+
+    .property-card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        transform: translateY(-4px);
+    }
+
+    .property-image {
+        height: 220px;
+        background: #e9ecef;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+    }
+
+    .property-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .property-image .placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+        color: #999;
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: 2px dashed #ccc;
+    }
+
+    .property-status-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+    }
+
+    .has-attachment-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #ffc107;
+        color: #000;
+        padding: 0.25rem 0.5rem;
+        border-radius: 3px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .property-content {
+        padding: 1.25rem;
+    }
+
+    .property-price {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #c8102e;
+        margin-bottom: 0.5rem;
+    }
+
+    .property-address {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #1a3a52;
+        margin-bottom: 0.25rem;
+        cursor: pointer;
+    }
+
+    .property-address:hover {
+        color: #c8102e;
+    }
+
+    .property-city {
+        color: #666;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+    }
+
+    .property-details {
+        display: flex;
+        gap: 1rem;
+        color: #666;
+        font-size: 0.9rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .property-notes {
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 0.75rem;
+        margin: 0.75rem 0;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        color: #856404;
+        line-height: 1.4;
+        font-weight: 500;
+    }
+
+    .property-mls {
+        margin-top: 1rem;
+        color: #999;
+        font-size: 0.85rem;
+    }
+
+    .property-actions {
+        margin-top: 1rem;
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .property-actions .btn {
+        flex: 1;
+        text-align: center;
+        padding: 0.7rem;
+        font-size: 0.9rem;
+    }
+
+    .btn-email {
+        background: #c8102e;
+    }
+
+    .btn-email:hover {
+        background: #a00d25;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 4rem;
+        color: #666;
+        font-size: 1.125rem;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 1200px) {
+        .property-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stats-compact {
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .stat-mini {
+            font-size: 0.75rem;
+            padding: 0.4rem 0.8rem;
+        }
+
+        .search-row {
+            grid-template-columns: 1fr;
+        }
+
+        .property-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .property-image {
+            height: 250px;
+        }
+
+        .property-price {
+            font-size: 1.5rem;
+        }
+
+        .property-actions {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Compact Stats Bar -->
+    <div class="stats-compact">
+        <div class="stat-mini active">
+            <span class="stat-label">Active:</span>
+            <span class="stat-value" id="activeCount">-</span>
+        </div>
+        <div class="stat-mini pending">
+            <span class="stat-label">Pending:</span>
+            <span class="stat-value" id="pendingCount">-</span>
+        </div>
+        <div class="stat-mini closed">
+            <span class="stat-label">Closed:</span>
+            <span class="stat-value" id="closedCount">-</span>
+        </div>
+        <div class="stat-mini total">
+            <span class="stat-label">Total:</span>
+            <span class="stat-value" id="totalCount">-</span>
+        </div>
+    </div>
+
+    <!-- Search Box -->
+    <div class="search-box">
+        <div class="search-row">
+            <input type="text" id="searchInput" placeholder="🔍 Search by MLS#, Address, or City...">
+
+            <select id="statusFilter">
+                <option value="">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Pending">Pending</option>
+                <option value="Closed">Closed</option>
+            </select>
+
+            <input type="number" id="minPrice" placeholder="Min Price">
+            <input type="number" id="maxPrice" placeholder="Max Price">
+
+            <select id="sortBy">
+                <option value="updated">Recently Updated</option>
+                <option value="price_high">Price (High-Low)</option>
+                <option value="price_low">Price (Low-High)</option>
+            </select>
+
+            <button class="btn" onclick="searchProperties()">Search</button>
+        </div>
+    </div>
+
+    <!-- Results Info -->
+    <div class="results-info">
+        <div class="results-count" id="resultsInfo">Loading...</div>
+        <div class="last-sync" id="lastSync">⚡ Checking...</div>
+    </div>
+
+    <!-- Property Grid -->
+    <div class="property-grid" id="propertyGrid">
+        <div class="loading">Loading properties...</div>
+    </div>
+
+    <!-- Load More -->
+    <div id="loadMore" style="text-align: center; margin-top: 2rem; display: none;">
+        <button class="btn" onclick="loadMore()">Load More Properties</button>
+    </div>
+</div>
+
+<script>
+let currentOffset = 0;
+let currentTotal = 0;
+const limit = 50;
+
+async function loadStats() {
+    try {
+        const response = await fetch('/api/stats');
+        const data = await response.json();
+
+        let activeCount = 0, pendingCount = 0, closedCount = 0;
+
+        data.stats.forEach(stat => {
+            if (stat.status === 'Active') activeCount = stat.count;
+            if (stat.status === 'Pending') pendingCount = stat.count;
+            if (stat.status === 'Closed') closedCount = stat.count;
+        });
+
+        document.getElementById('activeCount').textContent = activeCount;
+        document.getElementById('pendingCount').textContent = pendingCount;
+        document.getElementById('closedCount').textContent = closedCount;
+        document.getElementById('totalCount').textContent = activeCount + pendingCount + closedCount;
+
+        // Load last sync time
+        if (data.last_sync) {
+            const minutes = Math.floor((Date.now() - new Date(data.last_sync).getTime()) / 60000);
+            if (minutes === 0) {
+                document.getElementById('lastSync').textContent = '⚡ Just now';
+            } else if (minutes === 1) {
+                document.getElementById('lastSync').textContent = '⚡ 1 min ago';
+            } else if (minutes < 60) {
+                document.getElementById('lastSync').textContent = `⚡ ${minutes} mins ago`;
+            } else {
+                const hours = Math.floor(minutes / 60);
+                document.getElementById('lastSync').textContent = `⚡ ${hours}h ago`;
+            }
+        } else {
+            document.getElementById('lastSync').textContent = '⚡ Never synced';
+        }
+    } catch (error) {
+        console.error('Error loading stats:', error);
+    }
+}
+
+async function searchProperties(append = false) {
+    const search = document.getElementById('searchInput').value;
+    const status = document.getElementById('statusFilter').value;
+    const minPrice = document.getElementById('minPrice').value;
+    const maxPrice = document.getElementById('maxPrice').value;
+    const sortBy = document.getElementById('sortBy').value;
+
+    if (!append) {
+        currentOffset = 0;
+        document.getElementById('propertyGrid').innerHTML = '<div class="loading">Searching...</div>';
+    }
+
+    const params = new URLSearchParams({
+        search: search,
+        status: status,
+        min_price: minPrice,
+        max_price: maxPrice,
+        sort_by: sortBy,
+        limit: limit,
+        offset: currentOffset
+    });
+
+    try {
+        const response = await fetch('/api/properties?' + params);
+        const data = await response.json();
+
+        currentTotal = data.total;
+
+        if (!append) {
+            document.getElementById('propertyGrid').innerHTML = '';
+        }
+
+        if (data.properties.length === 0 && !append) {
+            document.getElementById('propertyGrid').innerHTML = '<div class="loading">No properties found</div>';
+            document.getElementById('resultsInfo').textContent = 'No properties match your search';
+            document.getElementById('loadMore').style.display = 'none';
+            return;
+        }
+
+        data.properties.forEach(property => {
+            const card = createPropertyCard(property);
+            document.getElementById('propertyGrid').appendChild(card);
+        });
+
+        const showing = currentOffset + data.properties.length;
+        document.getElementById('resultsInfo').textContent = `Showing ${showing} of ${data.total} properties`;
+
+        if (showing < data.total) {
+            document.getElementById('loadMore').style.display = 'block';
+        } else {
+            document.getElementById('loadMore').style.display = 'none';
+        }
+
+    } catch (error) {
+        console.error('Error loading properties:', error);
+        document.getElementById('propertyGrid').innerHTML = '<div class="loading">Error loading properties</div>';
+    }
+}
+
+function createPropertyCard(property) {
+    const card = document.createElement('div');
+    card.className = 'property-card';
+
+    const statusClass = 'status-' + property.status.toLowerCase();
+
+    // Try to load MLS photo
+    const imageUrl = `https://portal.onehome.com/api/property/${property.mls_number}/photo/0`;
+    
+let imageHTML = `<img src="${imageUrl}" alt="${property.address}" onclick="viewProperty('${property.mls_number}')" onerror="this.parentElement.innerHTML='<div class=\'placeholder\' onclick=\'viewProperty(\'${property.mls_number}\')\''>🏠<br><span style=\'font-size: 0.8rem; margin-top: 0.5rem; display: block;\'>No Photo Available</span></div>'";
+    let notesHTML = '';
+    if (property.public_remarks) {
+        const snippet = property.public_remarks.substring(0, 100);
+        notesHTML = `
+            <div class="property-notes">
+                ${snippet}${property.public_remarks.length > 100 ? '...' : ''}
+            </div>
+        `;
+    }
+
+    // Email button HTML - only show if property has original email
+    let emailButtonHTML = '';
+    if (property.original_email_id) {
+        emailButtonHTML = `<button class="btn btn-email" onclick="event.stopPropagation(); forwardEmail('${property.mls_number}')">📧 EMAIL</button>`;
+    }
+
+    card.innerHTML = `
+        <div class="property-image">
+            ${imageHTML}
+            <span class="property-status property-status-badge ${statusClass}">${property.status}</span>
+            ${property.has_attachment ? '<span class="has-attachment-badge">Attachment</span>' : ''}
+        </div>
+        <div class="property-content">
+            <div class="property-price">${property.list_price_formatted || 'Price Not Listed'}</div>
+            <div class="property-address" onclick="viewProperty('${property.mls_number}')">${property.address || 'Address Not Available'}</div>
+            <div class="property-city">${property.city || ''}${property.state ? ', ' + property.state : ''}</div>
+            <div class="property-details">
+                ${property.bedrooms ? `<div>🛏️ ${property.bedrooms}</div>` : ''}
+                ${property.bathrooms ? `<div>🛁 ${property.bathrooms}</div>` : ''}
+                ${property.square_feet ? `<div>📐 ${property.square_feet_formatted}</div>` : ''}
+            </div>
+            ${notesHTML}
+	    <div class="property-mls"><a href="${property.mls_link}" target="_blank" style="color: #c8102e; text-decoration: none; font-weight: 600;">View on MLS →</a></div>
+            <div class="property-actions">
+                <button class="btn btn-email" onclick="event.stopPropagation(); forwardEmailByAddress('${property.address}', '${property.city}', '${property.state}')">EMAIL</button>
+                <button class="btn" onclick="viewProperty('${property.mls_number}')">View Details</button>
+            </div>
+        </div>
+    `;
+
+    return card;
+}
+
+function viewProperty(mlsNumber) {
+    window.location.href = '/property/' + mlsNumber;
+}
+
+
+async function forwardEmailByAddress(address, city, state) {
+    // Get agent email from settings
+    const agentResponse = await fetch('/api/agent-email');
+    const agentData = await agentResponse.json();
+    
+    if (!agentData.email) {
+        alert('Please set your agent email in Agent Settings first');
+        return;
+    }
+    
+    const fullAddress = `${address}, ${city}, ${state}`;
+    
+    if (!confirm(`Forward email for ${fullAddress} to ${agentData.email}?`)) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/forward-email-by-address', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                address: fullAddress,
+                agent_email: agentData.email
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('Email forwarded successfully to ' + agentData.email);
+        } else {
+            alert('Error: ' + (data.error || 'Failed to forward email'));
+        }
+    } catch (error) {
+        console.error('Error forwarding email:', error);
+        alert('Error forwarding email. Please try again.');
+    }
+}
+
+
+async function forwardEmail(mlsNumber) {
+    if (!confirm('Forward the original MLS email to your registered email address?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/forward-email/${mlsNumber}`, {
+            method: 'POST'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('✅ ' + data.message);
+        } else {
+            alert('❌ ' + (data.error || 'Failed to forward email'));
+        }
+    } catch (error) {
+        console.error('Error forwarding email:', error);
+        alert('❌ Error forwarding email. Please try again.');
+    }
+}
+
+function loadMore() {
+    currentOffset += limit;
+    searchProperties(true);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadStats();
+    searchProperties();
+
+    // Refresh stats every 5 minutes
+    setInterval(loadStats, 300000);
+
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') searchProperties();
+    });
+});
+</script>
+{% endblock %}

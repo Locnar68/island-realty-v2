@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}{{ property.address }} - Property Details{% endblock %}
+
+{% block content %}
+<style>
+    .detail-container {
+        max-width: 1200px;
+        margin: 2rem auto;
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .detail-image {
+        width: 100%;
+        height: 400px;
+        background: #f0f0f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 4rem;
+    }
+    
+    .detail-content {
+        padding: 2rem;
+    }
+    
+    .detail-price {
+        font-size: 2.5rem;
+        color: #c8102e;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+    
+    .detail-address {
+        font-size: 1.5rem;
+        color: #0f172a;
+        margin-bottom: 0.5rem;
+    }
+    
+    .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin: 2rem 0;
+    }
+    
+    .detail-item {
+        padding: 1rem;
+        background: #f8fafc;
+        border-radius: 6px;
+    }
+    
+    .detail-label {
+        font-size: 0.85rem;
+        color: #64748b;
+        margin-bottom: 0.25rem;
+    }
+    
+    .detail-value {
+        font-size: 1.25rem;
+        color: #0f172a;
+        font-weight: 600;
+    }
+    
+    .back-button {
+        display: inline-block;
+        padding: 0.75rem 1.5rem;
+        background: #06b6d4;
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        margin-bottom: 1rem;
+    }
+    
+    .back-button:hover {
+        background: #0891b2;
+    }
+</style>
+
+<a href="/" class="back-button">← Back to Properties</a>
+
+<div class="detail-container">
+    <div class="detail-image">
+        🏠
+    </div>
+    
+    <div class="detail-content">
+        <div class="detail-price">{{ property.list_price_formatted or 'Price Not Available' }}</div>
+        <div class="detail-address">{{ property.address }}</div>
+        <div style="color: #64748b; font-size: 1.1rem; margin-bottom: 2rem;">
+            {{ property.city }}, {{ property.state }} {{ property.zip }}
+        </div>
+        
+        <div class="detail-grid">
+            {% if property.bedrooms %}
+            <div class="detail-item">
+                <div class="detail-label">Bedrooms</div>
+                <div class="detail-value">{{ property.bedrooms }}</div>
+            </div>
+            {% endif %}
+            
+            {% if property.bathrooms %}
+            <div class="detail-item">
+                <div class="detail-label">Bathrooms</div>
+                <div class="detail-value">{{ property.bathrooms }}</div>
+            </div>
+            {% endif %}
+            
+            {% if property.square_feet %}
+            <div class="detail-item">
+                <div class="detail-label">Square Feet</div>
+                <div class="detail-value">{{ property.square_feet_formatted }}</div>
+            </div>
+            {% endif %}
+            
+            <div class="detail-item">
+                <div class="detail-label">Status</div>
+                <div class="detail-value">{{ property.status }}</div>
+            </div>
+            
+            <div class="detail-item">
+                <div class="detail-label">MLS Number</div>
+                <div class="detail-value">{{ property.mls_number }}</div>
+            </div>
+        </div>
+        
+        {% if property.public_remarks %}
+        <div style="background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%); padding: 1.5rem; border-radius: 6px; border-left: 4px solid #06b6d4; margin: 2rem 0;">
+            <h3 style="margin: 0 0 1rem 0; color: #1e40af;">Property Notes</h3>
+            <p style="margin: 0; color: #1e40af; line-height: 1.6;">{{ property.public_remarks }}</p>
+        </div>
+        {% endif %}
+        
+        <div style="margin-top: 2rem;">
+            <a href="{{ property.mls_link }}" target="_blank" style="color: #c8102e; text-decoration: none; font-weight: 600;">View on MLS →</a>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

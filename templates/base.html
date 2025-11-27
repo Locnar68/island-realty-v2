@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Island Advantage Realty{% endblock %}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8fafc;
+            color: #333;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            height: 50px;
+            width: auto;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.9);
+            font-weight: 400;
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.5rem;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header-right .stat-mini {
+            background: rgba(255,255,255,0.15);
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+        }
+        
+        .header-right .stat-mini .stat-label {
+            color: rgba(255,255,255,0.9);
+            font-weight: 500;
+        }
+        
+        .header-right .stat-mini .stat-value {
+            font-weight: 700;
+            color: white;
+        }
+
+        .header-right .stat-mini.active .stat-value { color: #4ade80; }
+        .header-right .stat-mini.pending .stat-value { color: #fbbf24; }
+        .header-right .stat-mini.closed .stat-value { color: #cbd5e1; }
+        .header-right .stat-mini.total .stat-value { color: #f87171; }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .sync-status {
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .btn-agent-settings {
+            background: #06b6d4;
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-agent-settings:hover {
+            background: #0891b2;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .modal-header h2 {
+            color: #0f172a;
+            font-size: 1.5rem;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #0f172a;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+        }
+
+        .btn-save {
+            background: #06b6d4;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-save:hover {
+            background: #0891b2;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .header-right {
+                width: 100%;
+                align-items: flex-start;
+            }
+
+            .header-stats {
+                flex-wrap: wrap;
+            }
+
+            .header-controls {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <a href="/">
+                <img src="/static/logo.png" alt="Island Advantage Realty" class="logo">
+            </a>
+            <div>
+                <div class="subtitle">Property Management System</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="header-stats">
+                <div class="stat-mini active">
+                    <span class="stat-label">Active:</span>
+                    <span class="stat-value" id="headerActiveCount">-</span>
+                </div>
+                <div class="stat-mini pending">
+                    <span class="stat-label">Pending:</span>
+                    <span class="stat-value" id="headerPendingCount">-</span>
+                </div>
+                <div class="stat-mini closed">
+                    <span class="stat-label">Closed:</span>
+                    <span class="stat-value" id="headerClosedCount">-</span>
+                </div>
+                <div class="stat-mini total">
+                    <span class="stat-label">Total:</span>
+                    <span class="stat-value" id="headerTotalCount">-</span>
+                </div>
+            </div>
+            <div class="header-controls">
+                <div class="sync-status">
+                    <span id="headerLastSync">Last sync: Never</span>
+                </div>
+                <button class="btn-agent-settings" onclick="openAgentSettings()">Agent Settings</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Agent Settings Modal -->
+    <div id="agentSettingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Agent Email Settings</h2>
+                <span class="close" onclick="closeAgentSettings()">&times;</span>
+            </div>
+            <form id="agentSettingsForm" onsubmit="saveAgentSettings(event)">
+                <div class="form-group">
+                    <label for="agentEmail">Agent Email Address:</label>
+                    <input type="email" id="agentEmail" name="agentEmail" 
+                           placeholder="agent@iarny.com" required>
+                    <small style="color: #666; display: block; margin-top: 0.5rem;">
+                        This email will receive forwarded property updates
+                    </small>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn-save">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        // Load header stats
+        async function loadHeaderStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                let active = 0, pending = 0, closed = 0;
+                data.stats.forEach(stat => {
+                    if (stat.status === 'Active') active = stat.count;
+                    if (stat.status === 'Pending') pending = stat.count;
+                    if (stat.status === 'Closed') closed = stat.count;
+                });
+                
+                document.getElementById('headerActiveCount').textContent = active;
+                document.getElementById('headerPendingCount').textContent = pending;
+                document.getElementById('headerClosedCount').textContent = closed;
+                document.getElementById('headerTotalCount').textContent = active + pending + closed;
+            } catch (error) {
+                console.error('Error loading header stats:', error);
+            }
+        }
+
+        // Update last sync time
+        async function updateLastSync() {
+            try {
+                const response = await fetch('/api/last-sync');
+                const data = await response.json();
+                if (data.last_sync) {
+                    const syncDate = new Date(data.last_sync);
+                    const now = new Date();
+                    const diffMinutes = Math.floor((now - syncDate) / 60000);
+                    
+                    let timeAgo;
+                    if (diffMinutes < 1) timeAgo = 'just now';
+                    else if (diffMinutes < 60) timeAgo = `${diffMinutes} mins ago`;
+                    else if (diffMinutes < 1440) timeAgo = `${Math.floor(diffMinutes / 60)} hours ago`;
+                    else timeAgo = `${Math.floor(diffMinutes / 1440)} days ago`;
+                    
+                    document.getElementById('headerLastSync').textContent = `Last sync: ${timeAgo}`;
+                }
+            } catch (error) {
+                console.error('Error loading last sync:', error);
+            }
+        }
+
+        // Agent Settings Modal
+        function openAgentSettings() {
+            document.getElementById('agentSettingsModal').style.display = 'block';
+            loadAgentEmail();
+        }
+
+        function closeAgentSettings() {
+            document.getElementById('agentSettingsModal').style.display = 'none';
+        }
+
+        async function loadAgentEmail() {
+            try {
+                const response = await fetch('/api/agent-email');
+                const data = await response.json();
+                if (data.email) {
+                    document.getElementById('agentEmail').value = data.email;
+                }
+            } catch (error) {
+                console.error('Error loading agent email:', error);
+            }
+        }
+
+        async function saveAgentSettings(event) {
+            event.preventDefault();
+            const email = document.getElementById('agentEmail').value;
+            
+            try {
+                const response = await fetch('/api/agent-email', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({email: email})
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert('Agent email saved successfully!');
+                    closeAgentSettings();
+                } else {
+                    alert('Error saving agent email');
+                }
+            } catch (error) {
+                console.error('Error saving agent email:', error);
+                alert('Error saving agent email');
+            }
+        }
+
+        // Close modal on outside click
+        window.onclick = function(event) {
+            const modal = document.getElementById('agentSettingsModal');
+            if (event.target == modal) {
+                closeAgentSettings();
+            }
+        }
+
+        // Initialize on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                loadHeaderStats();
+                updateLastSync();
+            });
+        } else {
+            loadHeaderStats();
+            updateLastSync();
+        }
+
+        // Refresh every 5 minutes
+        setInterval(loadHeaderStats, 300000);
+        setInterval(updateLastSync, 60000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual env
+venv/
+
+# Databases & local state
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+island-realty-health.log
+
+# IDE
+.vscode/
+.idea/
+
+# Node / frontend (if added later)
+node_modules/
+dist/
+
+# Sensitive config / tokens (keep these local only)
+config.py
+gmail_token.json

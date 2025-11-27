@@ -1,0 +1,604 @@
+{% extends "base.html" %}
+
+{% block title %}Properties - Island Advantage Realty{% endblock %}
+
+{% block content %}
+<style>
+    .search-filters {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+    
+    .filter-row {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    
+    .filter-group {
+        flex: 1;
+        min-width: 200px;
+    }
+    
+    .filter-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+    
+    .filter-group input, .filter-group select {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e2e8f0;
+        border-radius: 6px;
+        font-size: 1rem;
+    }
+    
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .btn-search {
+        background: #06b6d4;
+        color: white;
+    }
+    
+    .btn-search:hover {
+        background: #0891b2;
+    }
+    
+    .results-info {
+        margin-bottom: 1rem;
+        color: #64748b;
+    }
+    
+    .property-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .property-card {
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    
+    .property-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+    }
+    
+    .property-image {
+        position: relative;
+        height: 200px;
+        background: #f0f0f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .property-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+        color: #999;
+        font-size: 3rem;
+    }
+    
+    .placeholder span {
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+    }
+    
+    .property-status {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    
+    .status-active { background: #10b981; color: white; }
+    .status-pending { background: #f59e0b; color: white; }
+    .status-closed { background: #6b7280; color: white; }
+    
+    .has-attachment-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #ffc107;
+        color: #000;
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .property-content {
+        padding: 1.25rem;
+    }
+    
+    .property-price {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #c8102e;
+        margin-bottom: 0.5rem;
+    }
+    
+    .property-address {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 0.25rem;
+    }
+    
+    .property-location {
+        color: #64748b;
+        margin-bottom: 1rem;
+    }
+    
+    .property-details {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+        color: #64748b;
+    }
+    
+    .property-notes {
+        background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%);
+        border-left: 4px solid #06b6d4;
+        padding: 0.75rem;
+        margin: 0.75rem 0;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        color: #1e40af;
+        line-height: 1.5;
+    }
+    
+    .property-mls {
+        font-size: 0.85rem;
+        color: #64748b;
+        margin-top: 0.5rem;
+    }
+    
+    .property-mls a {
+        color: #c8102e;
+        text-decoration: none;
+        font-weight: 600;
+    }
+    
+    .property-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+    
+    .property-actions button {
+        flex: 1;
+    }
+    
+    .btn-email {
+        background: #06b6d4;
+        color: white;
+    }
+    
+    .btn-email:hover {
+        background: #0891b2;
+    }
+    
+    .btn-details {
+        background: #0f172a;
+        color: white;
+    }
+    
+    .btn-details:hover {
+        background: #1e293b;
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 3rem;
+        color: #64748b;
+        font-size: 1.1rem;
+    }
+    
+    .load-more {
+        text-align: center;
+        margin: 2rem 0;
+    }
+
+    .property-image.no-image {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+    }
+    
+    .property-image.no-image img {
+        display: none;
+    }
+    
+    .property-image.no-image::before {
+        content: '🏠';
+        font-size: 3rem;
+    }
+    
+    .property-image.no-image::after {
+        content: 'No Photo Available';
+        position: absolute;
+        bottom: 20px;
+        font-size: 0.9rem;
+        color: #999;
+    }
+
+</style>
+
+<div class="search-filters">
+    <div class="filter-row">
+        <div class="filter-group" style="flex: 2;">
+            <label>Search</label>
+            <input type="text" id="searchInput" placeholder="Search by MLS#, Address, or City...">
+        </div>
+        
+        <div class="filter-group">
+            <label>Status</label>
+            <select id="statusFilter">
+                <option value="">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Pending">Pending</option>
+                <option value="Closed">Closed</option>
+            </select>
+        </div>
+        
+        <div class="filter-group">
+            <label>Min Price</label>
+            <input type="number" id="minPrice" placeholder="Min Price">
+        </div>
+        
+        <div class="filter-group">
+            <label>Max Price</label>
+            <input type="number" id="maxPrice" placeholder="Max Price">
+        </div>
+        
+        <div class="filter-group">
+            <label>Sort By</label>
+            <select id="sortFilter">
+                <option value="updated">Recently Updated</option>
+                <option value="price_desc">Price (High-Low)</option>
+                <option value="price_asc">Price (Low-High)</option>
+            </select>
+        </div>
+        
+        <div class="filter-group" style="flex: 0;">
+            <button class="btn btn-search" onclick="searchProperties()">Search</button>
+        </div>
+    </div>
+</div>
+
+<div class="results-info" id="resultsInfo">Loading properties...</div>
+
+<div class="property-grid" id="propertyGrid">
+    <div class="loading">Loading properties...</div>
+</div>
+
+<div class="load-more" id="loadMore" style="display: none;">
+    <button class="btn btn-search" onclick="loadMoreProperties()">Load More</button>
+</div>
+
+<script>
+let currentOffset = 0;
+const propertiesPerPage = 50;
+let currentFilters = {
+    status: '',
+    search: '',
+    minPrice: '',
+    maxPrice: '',
+    sort: 'updated'
+};
+
+async function loadProperties(append = false) {
+    if (!append) {
+        currentOffset = 0;
+        document.getElementById('propertyGrid').innerHTML = '<div class="loading">Loading properties...</div>';
+    }
+
+    const params = new URLSearchParams({
+        status: currentFilters.status,
+        search: currentFilters.search,
+        min_price: currentFilters.minPrice,
+        max_price: currentFilters.maxPrice,
+        sort: currentFilters.sort,
+        limit: propertiesPerPage,
+        offset: currentOffset
+    });
+
+    try {
+        const response = await fetch('/api/properties?' + params.toString());
+        const data = await response.json();
+        
+        if (!append) {
+            document.getElementById('propertyGrid').innerHTML = '';
+        }
+
+        if (data.properties && data.properties.length > 0) {
+            data.properties.forEach(property => {
+                const card = createPropertyCard(property);
+                document.getElementById('propertyGrid').appendChild(card);
+            });
+
+            const total = data.count || 0;
+            const showing = Math.min(currentOffset + data.properties.length, total);
+            document.getElementById('resultsInfo').textContent = 'Showing ' + (currentOffset + 1) + '-' + showing + ' of ' + total + ' properties';
+
+            if (showing < total) {
+                document.getElementById('loadMore').style.display = 'block';
+            } else {
+                document.getElementById('loadMore').style.display = 'none';
+            }
+        } else {
+            if (!append) {
+                document.getElementById('propertyGrid').innerHTML = '<div class="loading">No properties found</div>';
+                document.getElementById('resultsInfo').textContent = 'No properties match your search';
+            }
+            document.getElementById('loadMore').style.display = 'none';
+        }
+    } catch (error) {
+        console.error('Error loading properties:', error);
+        document.getElementById('propertyGrid').innerHTML = '<div class="loading">Error loading properties. Please refresh the page.</div>';
+    }
+}
+
+function createPropertyCard(property) {
+    const card = document.createElement('div');
+    card.className = 'property-card';
+    
+    // Property Image Container
+    const imageDiv = document.createElement('div');
+    imageDiv.className = 'property-image';
+    
+    const img = document.createElement('img');
+    img.src = property.mls_link ? property.mls_link + '/photo' : '';
+    img.alt = property.address;
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.objectFit = 'cover';
+    
+    // Handle image load error - show placeholder
+    img.onerror = function() {
+        this.style.display = 'none';
+        const placeholder = document.createElement('div');
+        placeholder.className = 'placeholder';
+        const icon = document.createElement('div');
+        icon.textContent = '🏠';
+        icon.style.fontSize = '3rem';
+        const text = document.createElement('span');
+        text.textContent = 'No Photo Available';
+        text.style.fontSize = '0.9rem';
+        text.style.marginTop = '0.5rem';
+        placeholder.appendChild(icon);
+        placeholder.appendChild(text);
+        imageDiv.appendChild(placeholder);
+    };
+    
+    imageDiv.appendChild(img);
+    
+    // Status Badge
+    const statusClass = 'status-' + (property.status || 'active').toLowerCase().replace(/\s+/g, '-');
+    const statusBadge = document.createElement('div');
+    statusBadge.className = 'property-status ' + statusClass;
+    statusBadge.textContent = property.status || 'Active';
+    imageDiv.appendChild(statusBadge);
+    
+    // Attachment Badge
+    if (property.has_attachment) {
+        const attachBadge = document.createElement('div');
+        attachBadge.className = 'has-attachment-badge';
+        attachBadge.textContent = 'Attachment';
+        imageDiv.appendChild(attachBadge);
+    }
+    
+    card.appendChild(imageDiv);
+    
+    // Property Content
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'property-content';
+    
+    // Price
+    const priceDiv = document.createElement('div');
+    priceDiv.className = 'property-price';
+    priceDiv.textContent = property.list_price_formatted || 'Price Not Available';
+    contentDiv.appendChild(priceDiv);
+    
+    // Address
+    const addressDiv = document.createElement('div');
+    addressDiv.className = 'property-address';
+    addressDiv.textContent = property.address;
+    contentDiv.appendChild(addressDiv);
+    
+    // Location
+    const locationDiv = document.createElement('div');
+    locationDiv.className = 'property-location';
+    locationDiv.textContent = property.city + ', ' + property.state;
+    contentDiv.appendChild(locationDiv);
+    
+    // Details (beds/baths/sqft)
+    const detailsDiv = document.createElement('div');
+    detailsDiv.className = 'property-details';
+    if (property.bedrooms) {
+        const beds = document.createElement('span');
+        beds.textContent = '🛏️ ' + property.bedrooms + ' beds';
+        detailsDiv.appendChild(beds);
+    }
+    if (property.bathrooms) {
+        const baths = document.createElement('span');
+        baths.textContent = '🚿 ' + property.bathrooms + ' baths';
+        detailsDiv.appendChild(baths);
+    }
+    if (property.square_feet_formatted) {
+        const sqft = document.createElement('span');
+        sqft.textContent = '📐 ' + property.square_feet_formatted;
+        detailsDiv.appendChild(sqft);
+    }
+    contentDiv.appendChild(detailsDiv);
+    
+    // Notes
+    if (property.public_remarks) {
+        const notesDiv = document.createElement('div');
+        notesDiv.className = 'property-notes';
+        const snippet = property.public_remarks.substring(0, 150);
+        notesDiv.textContent = snippet + (property.public_remarks.length > 150 ? '...' : '');
+        contentDiv.appendChild(notesDiv);
+    }
+    
+    // MLS Link
+    const mlsDiv = document.createElement('div');
+    mlsDiv.className = 'property-mls';
+    const mlsLink = document.createElement('a');
+    mlsLink.href = property.mls_link || '#';
+    mlsLink.target = '_blank';
+    mlsLink.textContent = 'View on MLS →';
+    mlsDiv.appendChild(mlsLink);
+    contentDiv.appendChild(mlsDiv);
+    
+    // Action Buttons
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'property-actions';
+    
+    // EMAIL button (only if has original_email_id)
+    console.log('Property:', property.mls_number, 'Email ID:', property.original_email_id, 'Has Attachment:', property.has_attachment);
+    if (property.original_email_id) {
+        console.log('✅ Adding EMAIL button for', property.mls_number);
+        const emailBtn = document.createElement('button');
+        emailBtn.className = 'btn btn-email';
+        emailBtn.textContent = 'EMAIL';
+        emailBtn.onclick = function(e) {
+            e.stopPropagation();
+            forwardEmailByAddress(property.address, property.city, property.state);
+        };
+        actionsDiv.appendChild(emailBtn);
+    }
+    
+    // View Details button
+    const detailsBtn = document.createElement('button');
+    detailsBtn.className = 'btn btn-details';
+    detailsBtn.textContent = 'View Details';
+    detailsBtn.onclick = function(e) {
+        e.stopPropagation();
+        viewProperty(property.mls_number);
+    };
+    actionsDiv.appendChild(detailsBtn);
+    
+    contentDiv.appendChild(actionsDiv);
+    card.appendChild(contentDiv);
+    
+    // Make whole card clickable
+    card.onclick = function() {
+        viewProperty(property.mls_number);
+    };
+    
+    return card;
+}
+
+
+function searchProperties() {
+    currentFilters.status = document.getElementById('statusFilter').value;
+    currentFilters.search = document.getElementById('searchInput').value;
+    currentFilters.minPrice = document.getElementById('minPrice').value;
+    currentFilters.maxPrice = document.getElementById('maxPrice').value;
+    currentFilters.sort = document.getElementById('sortFilter').value;
+    
+    loadProperties();
+}
+
+function loadMoreProperties() {
+    currentOffset += propertiesPerPage;
+    loadProperties(true);
+}
+
+function viewProperty(mlsNumber) {
+    alert('Property details for MLS# ' + mlsNumber + ' - Full detail page coming soon!');
+}
+
+async function forwardEmailByAddress(address, city, state) {
+    const agentResponse = await fetch('/api/agent-email');
+    const agentData = await agentResponse.json();
+    
+    if (!agentData.email) {
+        alert('Please set your agent email in Agent Settings first');
+        return;
+    }
+    
+    const fullAddress = address + ', ' + city + ', ' + state;
+    
+    if (!confirm('Forward email for ' + fullAddress + ' to ' + agentData.email + '?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/forward-email-by-address', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                address: fullAddress,
+                agent_email: agentData.email
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('Email forwarded successfully to ' + agentData.email);
+        } else {
+            alert('Error: ' + (data.error || 'Failed to forward email'));
+        }
+    } catch (error) {
+        console.error('Error forwarding email:', error);
+        alert('Error forwarding email. Please try again.');
+    }
+}
+
+document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        searchProperties();
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadProperties();
+});
+
+document.getElementById('sortFilter').addEventListener('change', function() {
+    searchProperties();
+});
+
+</script>
+
+{% endblock %}

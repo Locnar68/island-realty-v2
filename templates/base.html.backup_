@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Island Advantage Realty{% endblock %}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            background: #1a3a52;
+            color: white;
+            padding: 1rem 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            height: 50px;
+            width: auto;
+            background: white;
+            padding: 5px;
+            border-radius: 4px;
+        }
+
+        .header-text h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .header-text p {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.5rem;
+        }
+
+        .last-sync-header {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+
+        .email-settings-btn {
+            background: #c8102e;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .email-settings-btn:hover {
+            background: #a00d25;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1a3a52;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .modal-input:focus {
+            outline: none;
+            border-color: #1a3a52;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn-save {
+            background: #1a3a52;
+            color: white;
+        }
+
+        .btn-save:hover {
+            background: #0f2537;
+        }
+
+        .btn-cancel {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-cancel:hover {
+            background: #5a6268;
+        }
+
+        .close-modal {
+            float: right;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Status Badges */
+        .property-status {
+            display: inline-block;
+            padding: 0.35rem 0.75rem;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-active { 
+            background: #28a745; 
+            color: white; 
+        }
+        
+        .status-pending { 
+            background: #ffc107; 
+            color: #333; 
+        }
+        
+        .status-closed { 
+            background: #6c757d; 
+            color: white; 
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.6rem 1.5rem;
+            background: #1a3a52;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            background: #0f2537;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        /* Footer */
+        .footer {
+            background: #1a3a52;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+        }
+
+        .footer p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+
+            .header-right {
+                align-items: center;
+            }
+
+            .logo {
+                height: 40px;
+            }
+
+            .header-text h1 {
+                font-size: 1.25rem;
+            }
+
+            .header-text p {
+                font-size: 0.8rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+        }
+
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="logo-container">
+                    <img src="/static/logo.png" alt="Island Advantage Realty" class="logo" onerror="this.style.display='none'">
+                    <div class="header-text">
+                        <p>Property Management System</p>
+                    </div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="last-sync-header" id="headerLastSync"> Loading...</div>
+                <button class="email-settings-btn" onclick="openEmailSettings()">
+                    Agent Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Settings Modal -->
+    <div id="emailModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeEmailSettings()">&times;</span>
+            <div class="modal-header">Agent Email Settings</div>
+            <p style="color: #666; margin-bottom: 1rem;">
+                Enter your email to receive property updates via the EMAIL button on property cards.
+            </p>
+            <input type="email" id="agentEmail" class="modal-input" placeholder="your@email.com">
+            <input type="text" id="agentName" class="modal-input" placeholder="Your Name (optional)">
+            <div class="modal-buttons">
+                <button class="btn-cancel" onclick="closeEmailSettings()">Cancel</button>
+                <button class="btn-save" onclick="saveAgentEmail()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    {% block content %}{% endblock %}
+
+    <div class="footer">
+        <p>&copy; 2025 Island Advantage Realty. All rights reserved.</p>
+        <p>Property data updated automatically from MLS</p>
+    </div>
+
+    <script>
+        // Load last sync time for header
+        async function loadHeaderSync() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                if (data.last_sync) {
+                    const minutes = Math.floor((Date.now() - new Date(data.last_sync).getTime()) / 60000);
+                    let syncText = '';
+                    if (minutes === 0) {
+                        syncText = ' Just now';
+                    } else if (minutes === 1) {
+                        syncText = ' 1 min ago';
+                    } else if (minutes < 60) {
+                        syncText = ` ${minutes} mins ago`;
+                    } else {
+                        const hours = Math.floor(minutes / 60);
+                        syncText = ` ${hours}h ago`;
+                    }
+                    document.getElementById('headerLastSync').textContent = syncText;
+                } else {
+                    document.getElementById('headerLastSync').textContent = ' Never synced';
+                }
+            } catch (error) {
+                console.error('Error loading sync time:', error);
+            }
+        }
+
+        // Email settings modal functions
+        function openEmailSettings() {
+            document.getElementById('emailModal').style.display = 'block';
+            loadAgentEmail();
+        }
+
+        function closeEmailSettings() {
+            document.getElementById('emailModal').style.display = 'none';
+        }
+
+        async function loadAgentEmail() {
+            try {
+                const response = await fetch('/api/agent-email');
+                const data = await response.json();
+                if (data.email) {
+                    document.getElementById('agentEmail').value = data.email;
+                    document.getElementById('agentName').value = data.name || '';
+                }
+            } catch (error) {
+                console.error('Error loading agent email:', error);
+            }
+        }
+
+        async function saveAgentEmail() {
+            const email = document.getElementById('agentEmail').value.trim();
+            const name = document.getElementById('agentName').value.trim();
+            
+            if (!email) {
+                alert('Please enter an email address');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/agent-email', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, name })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Email settings saved! You can now receive property updates.');
+                    closeEmailSettings();
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to save'));
+                }
+            } catch (error) {
+                console.error('Error saving email:', error);
+                alert('Error saving email settings');
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('emailModal');
+            if (event.target == modal) {
+                closeEmailSettings();
+            }
+        }
+
+        // Load sync time on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHeaderSync();
+            setInterval(loadHeaderSync, 60000); // Update every minute
+        });
+    </script>
+</body>
+</html>

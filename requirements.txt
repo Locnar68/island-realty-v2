@@ -1,0 +1,21 @@
+# Island Advantage Realty - Python Dependencies
+
+# Gmail API
+google-auth==2.27.0
+google-auth-oauthlib==1.2.0
+google-auth-httplib2==0.2.0
+google-api-python-client==2.115.0
+
+# Claude AI
+anthropic==0.18.1
+
+# Web Framework
+flask==3.0.0
+flask-cors==4.0.0
+
+# Database
+# SQLite is built into Python, no additional packages needed
+
+# Utilities
+python-dateutil==2.8.2
+requests==2.31.0
